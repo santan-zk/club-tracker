@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Sales Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#080808;
+  --s1:#0f0f0f;
+  --s2:#161616;
+  --s3:#1e1e1e;
+  --line:#2a2a2a;
+  --line2:#333;
+  --t1:#f0f0f0;
+  --t2:#888;
+  --t3:#444;
+  --acc:#e8ff47;
+  --acc-dim:rgba(232,255,71,.08);
+  --red:#ff4545;
+  --green:#2dce89;
+  --blue:#4a9eff;
+  --amber:#ffaa00;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+html{font-size:14px;}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh;}
+.sidebar{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.main{overflow:hidden;}
+.sb-brand{padding:24px 20px 20px;border-bottom:1px solid var(--line);}
+.sb-brand-name{font-family:var(--mono);font-size:.95rem;font-weight:600;letter-spacing:-.02em;color:var(--t1);}
+.sb-brand-sub{font-size:.68rem;color:var(--t3);margin-top:3px;font-family:var(--mono);}
+.sb-kpi{padding:16px 20px;border-bottom:1px solid var(--line);}
+.kpi-row{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;}
+.kpi-row:not(:last-child){border-bottom:1px solid var(--line);}
+.kpi-lbl{font-size:.65rem;color:var(--t2);text-transform:uppercase;letter-spacing:.06em;}
+.kpi-val{font-family:var(--mono);font-size:.82rem;font-weight:600;color:var(--acc);}
+.kpi-val.red{color:var(--red);}
+.kpi-val.green{color:var(--green);}
+.sb-nav{flex:1;padding:12px 0;}
+.nav-section{padding:8px 20px 4px;font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;font-family:var(--mono);}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;transition:all .15s;border-left:2px solid transparent;font-size:.82rem;color:var(--t2);}
+.nav-item:hover{color:var(--t1);background:var(--s2);}
+.nav-item.active{color:var(--t1);border-left-color:var(--acc);background:var(--acc-dim);}
+.nav-item .ni-dot{width:6px;height:6px;border-radius:50%;background:var(--t3);flex-shrink:0;transition:background .15s;}
+.nav-item.active .ni-dot{background:var(--acc);}
+.nav-item span{font-size:.75rem;}
+.topbar{display:none;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--s1);position:sticky;top:0;z-index:100;}
+.topbar-brand{font-family:var(--mono);font-size:.85rem;font-weight:600;}
+.menu-btn{background:none;border:1px solid var(--line2);color:var(--t1);padding:6px 10px;border-radius:4px;cursor:pointer;font-family:var(--mono);font-size:.7rem;}
+.drawer{position:fixed;inset:0;z-index:200;display:none;}
+.drawer.open{display:block;}
+.drawer-overlay{position:absolute;inset:0;background:rgba(0,0,0,.7);}
+.drawer-panel{position:absolute;left:0;top:0;bottom:0;width:260px;background:var(--s1);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto;}
+.content{padding:28px 28px;max-width:900px;}
+.page{display:none;}
+.page.active{display:block;}
+.page-header{margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+.page-title{font-family:var(--mono);font-size:1.1rem;font-weight:600;letter-spacing:-.02em;}
+.page-sub{font-size:.72rem;color:var(--t2);margin-top:4px;}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:24px;}
+.stat-cell{background:var(--s1);padding:16px 14px;}
+.stat-label{font-size:.62rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+.stat-value{font-family:var(--mono);font-size:1.05rem;font-weight:600;}
+.stat-value.acc{color:var(--acc);}
+.stat-value.grn{color:var(--green);}
+.stat-value.blu{color:var(--blue);}
+.stat-value.amb{color:var(--amber);}
+.stat-value.red{color:var(--red);}
+.form-block{background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:20px;}
+.form-block-title{font-family:var(--mono);font-size:.7rem;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.fg.cols2{grid-template-columns:1fr 1fr;}
+.f-group{display:flex;flex-direction:column;gap:5px;}
+.f-label{font-size:.62rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;}
+.f-group input,.f-group select{background:var(--s2);border:1px solid var(--line2);border-radius:4px;padding:8px 10px;color:var(--t1);font-family:var(--mono);font-size:.8rem;outline:none;width:100%;transition:border-color .15s;}
+.f-group input:focus,.f-group select:focus{border-color:var(--acc);}
+.f-group select option{background:var(--s2);}
+.f-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+.btn{padding:8px 18px;border:none;border-radius:4px;font-family:var(--mono);font-size:.75rem;font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:.02em;white-space:nowrap;}
+.btn-acc{background:var(--acc);color:#080808;}
+.btn-acc:hover{background:#d4eb3e;}
+.btn-ghost{background:none;border:1px solid var(--line2);color:var(--t2);}
+.btn-ghost:hover{color:var(--t1);border-color:var(--t2);}
+.btn-red{background:none;border:1px solid rgba(255,69,69,.3);color:var(--red);font-size:.7rem;padding:5px 10px;}
+.btn-red:hover{background:rgba(255,69,69,.08);}
+.btn-grn{background:none;border:1px solid rgba(45,206,137,.3);color:var(--green);font-size:.7rem;padding:5px 10px;}
+.btn-grn:hover{background:rgba(45,206,137,.08);}
+.tbl-wrap{background:var(--s1);border:1px solid var(--line);border-radius:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;min-width:500px;}
+thead th{padding:10px 12px;text-align:left;font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--t2);background:var(--s2);border-bottom:1px solid var(--line);white-space:nowrap;}
+tbody td{padding:10px 12px;font-size:.78rem;border-bottom:1px solid var(--line);font-family:var(--mono);vertical-align:middle;}
+tbody td.sans{font-family:var(--sans);}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:rgba(255,255,255,.02);}
+.empty-state{text-align:center;padding:40px 20px;color:var(--t3);font-size:.8rem;font-family:var(--sans);}
+.chip{display:inline-block;padding:2px 8px;border-radius:2px;font-size:.65rem;font-weight:600;font-family:var(--mono);letter-spacing:.04em;}
+.chip-cash{background:rgba(45,206,137,.12);color:var(--green);}
+.chip-transfer{background:rgba(74,158,255,.12);color:var(--blue);}
+.chip-debt{background:rgba(255,170,0,.12);color:var(--amber);}
+.chip-pending{background:rgba(255,170,0,.1);color:var(--amber);}
+.chip-cleared{background:rgba(45,206,137,.1);color:var(--green);}
+.chip-low{background:rgba(255,69,69,.1);color:var(--red);}
+.chip-ok{background:rgba(45,206,137,.1);color:var(--green);}
+.sbar{height:3px;background:var(--s3);border-radius:2px;margin-top:5px;width:80px;}
+.sbar-fill{height:100%;border-radius:2px;}
+.period-row{display:flex;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:20px;width:fit-content;}
+.period-btn{padding:7px 16px;background:none;border:none;color:var(--t2);font-family:var(--mono);font-size:.72rem;cursor:pointer;border-right:1px solid var(--line);transition:all .15s;}
+.period-btn:last-child{border-right:none;}
+.period-btn.active{background:var(--acc);color:#080808;font-weight:600;}
+.period-btn:hover:not(.active){background:var(--s2);color:var(--t1);}
+.prod-ledger{background:var(--s1);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px;}
+.pl-head{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--s2);}
+.pl-name{font-family:var(--mono);font-size:.82rem;font-weight:600;}
+.pl-total{font-family:var(--mono);font-size:.82rem;color:var(--acc);}
+.pl-body{display:grid;grid-template-columns:repeat(4,1fr);gap:0;}
+.pl-cell{padding:12px 16px;border-right:1px solid var(--line);}
+.pl-cell:last-child{border-right:none;}
+.pl-cell-lbl{font-size:.6rem;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.pl-cell-val{font-family:var(--mono);font-size:.85rem;font-weight:600;}
+.filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-row input,.filter-row select{background:var(--s1);border:1px solid var(--line2);border-radius:4px;padding:7px 10px;color:var(--t1);font-family:var(--mono);font-size:.75rem;outline:none;}
+.filter-row input:focus,.filter-row select:focus{border-color:var(--acc);}
+.txnid{color:var(--acc);font-size:.72rem;}
+.mono-green{color:var(--green);}
+.mono-red{color:var(--red);}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--s3);border:1px solid var(--line2);border-radius:4px;padding:10px 18px;font-size:.75rem;font-family:var(--mono);z-index:999;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:rgba(45,206,137,.4);color:var(--green);}
+.toast.err{border-color:rgba(255,69,69,.4);color:var(--red);}
+@media(max-width:768px){
+  .shell{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .topbar{display:flex;}
+  .content{padding:16px;}
+  .stat-row{grid-template-columns:1fr 1fr;}
+  .fg{grid-template-columns:1fr 1fr;}
+  .pl-body{grid-template-columns:1fr 1fr;}
+  .pl-cell{border-bottom:1px solid var(--line);}
+  .pl-cell:nth-child(even){border-right:none;}
+  .pl-cell:nth-last-child(-n+2){border-bottom:none;}
+  .period-row{width:100%;}
+  .period-btn{flex:1;text-align:center;}
+  .filter-row input,.filter-row select{flex:1;min-width:0;}
+  table{min-width:400px;}
+}
+@media(max-width:420px){
+  .stat-row{grid-template-columns:1fr 1fr;}
+  .stat-cell{padding:12px 10px;}
+  .stat-value{font-size:.9rem;}
+  .content{padding:12px;}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="topbar-brand">CLUB / TRACKER</span>
+  <button class="menu-btn" onclick="toggleDrawer()">MENU</button>
+</div>
+<div class="drawer" id="drawer" onclick="closeDrawerOutside(event)">
+  <div class="drawer-overlay"></div>
+  <div class="drawer-panel" id="drawer-panel">
+    <div class="sb-brand">
+      <div class="sb-brand-name">CLUB TRACKER</div>
+      <div class="sb-brand-sub">Sales · Stock · Debts</div>
+    </div>
+    <div class="sb-kpi" id="drawer-kpi"></div>
+    <nav class="sb-nav" id="drawer-nav"></nav>
+  </div>
+</div>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-name">CLUB / TRACKER</div>
+      <div class="sb-brand-sub">Sales · Stock · Debts</div>
+    </div>
+    <div class="sb-kpi" id="sidebar-kpi"></div>
+    <nav class="sb-nav" id="sidebar-nav"></nav>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub" id="dash-date"></div>
+        </div>
+        <div class="stat-row" id="dash-stats"></div>
+        <div class="form-block-title" style="font-family:var(--mono);font-size:.65rem;color:var(--t2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px;">Today's Ledger by Product</div>
+        <div id="dash-ledgers"></div>
+      </div>
+      <div class="page" id="page-transactions">
+        <div class="page-header">
+          <div class="page-title">Transactions</div>
+          <div class="page-sub">Log every sale</div>
+        </div>
+        <div class="form-block">
+          <div class="form-block-title">New Transaction</div>
+          <div class="fg">
+            <div class="f-group"><label class="f-label">Product</label>
+              <select id="f-prod">
+                <option value="Lucozade 25cl">Lucozade 25cl — ₦600</option>
+                <option value="Lucozade 45cl">Lucozade 45cl — ₦1,000</option>
+                <option value="Ribena">Ribena — ₦600</option>
+                <option value="Water 50cl">Water — ₦200</option>
+              </select>
+            </div>
+            <div class="f-group"><label class="f-label">Qty</label><input type="number" id="f-qty" value="1" min="1"/></div>
+            <div class="f-group"><label class="f-label">Payment</label>
+              <select id="f-pay"><option value="Cash">Cash</option><option value="Transfer">Transfer</option></select>
+            </div>
+            <div class="f-group"><label class="f-label">Customer</label><input type="text" id="f-cust" placeholder="Name or walk-in"/></div>
+            <div class="f-group"><label class="f-label">Is Debt?</label>
+              <select id="f-debt"><option value="No">No</option><option value="Yes">Yes</option></select>
+            </div>
+            <div class="f-group"><label class="f-label">Recorded By</label><input type="text" id="f-by" placeholder="Name"/></div>
+          </div>
+          <div class="f-actions">
+            <button class="btn btn-acc" onclick="addTxn()">Add Transaction</button>
+            <button class="btn btn-ghost" onclick="clearTxnForm()">Clear</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <input type="date" id="fl-date" onchange="renderTxnTable()"/>
+          <select id="fl-prod" onchange="renderTxnTable()">
+            <option value="">All Products</option>
+            <option>Lucozade 25cl</option><option>Lucozade 45cl</option>
+            <option>Ribena</option><option>Water 50cl</option>
+          </select>
+          <select id="fl-pay" onchange="renderTxnTable()">
+            <option value="">Cash + Transfer</option>
+            <option>Cash</option><option>Transfer</option>
+          </select>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Product</th><th>Qty</th><th>Unit</th><th>Total</th><th>Pay</th><th>Customer</th><th>Debt</th><th>By</th><th></th></tr></thead>
+          <tbody id="txn-body"></tbody>
+        </table></div>
+      </div>
+      <div class="page" id="page-stock">
+        <div class="page-header">
+          <div class="page-title">Stock</div>
+          <div class="page-sub">Inventory levels</div>
+        </div>
+        <div class="form-block">
+          <div class="form-block-title">Set Opening Stock</div>
+          <div class="fg" id="stock-inputs"></div>
+          <div class="f-actions"><button class="btn btn-acc" onclick="saveStock()">Save</button></div>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Product</th><th>Unit Price</th><th>Opening</th><th>Sold</th><th>Remaining</th><th>Value</th><th>Status</th></tr></thead>
+          <tbody id="stock-body"></tbody>
+        </table></div>
+      </div>
+      <div class="page" id="page-debts">
+        <div class="page-header">
+          <div class="page-title">Debts</div>
+          <div class="page-sub">Outstanding balances</div>
+        </div>
+        <div class="stat-row" id="debt-stats" style="grid-template-columns:repeat(3,1fr)"></div>
+        <div class="form-block" style="margin-top:20px">
+          <div class="form-block-title">Add Manual Debt</div>
+          <div class="fg">
+            <div class="f-group"><label class="f-label">Customer</label><input type="text" id="d-name" placeholder="Full name"/></div>
+            <div class="f-group"><label class="f-label">Product</label>
+              <select id="d-prod"><option>Lucozade 25cl</option><option>Lucozade 45cl</option><option>Ribena</option><option>Water 50cl</option></select>
+            </div>
+            <div class="f-group"><label class="f-label">Amount (₦)</label><input type="number" id="d-amt" placeholder="0"/></div>
+            <div class="f-group"><label class="f-label">Txn ID (opt)</label><input type="text" id="d-id" placeholder="TXN-001"/></div>
+          </div>
+          <div class="f-actions"><button class="btn btn-acc" onclick="addDebt()">Add Debt</button></div>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Date</th><th>Customer</th><th>Product</th><th>Owed</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+          <tbody id="debt-body"></tbody>
+        </table></div>
+      </div>
+      <div class="page" id="page-summary">
+        <div class="page-header">
+          <div class="page-title">Summary</div>
+          <div class="page-sub">Revenue breakdown by period and product</div>
+        </div>
+        <div class="period-row">
+          <button class="period-btn active" onclick="setPeriod('day',this)">Today</button>
+          <button class="period-btn" onclick="setPeriod('week',this)">Week</button>
+          <button class="period-btn" onclick="setPeriod('month',this)">Month</button>
+          <button class="period-btn" onclick="setPeriod('all',this)">All Time</button>
+        </div>
+        <div class="stat-row" id="sum-stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;"></div>
+        <div id="sum-ledgers"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const PRICES={"Lucozade 25cl":600,"Lucozade 45cl":1000,"Ribena":600,"Water 50cl":200};
+const PRODS=Object.keys(PRICES);
+let S={txns:[],debts:[],stock:{}};
+PRODS.forEach(p=>S.stock[p]=50);
+try{const d=localStorage.getItem('ct3');if(d)S=JSON.parse(d);PRODS.forEach(p=>{if(!S.stock[p])S.stock[p]=50;});}catch(e){}
+function persist(){try{localStorage.setItem('ct3',JSON.stringify(S));}catch(e){}}
+const N=n=>'₦'+Math.round(n||0).toLocaleString();
+const today=()=>new Date().toISOString().slice(0,10);
+const nowt=()=>new Date().toTimeString().slice(0,5);
+const pad3=n=>String(n).padStart(3,'0');
+const nextId=()=>'TXN-'+pad3(S.txns.length+1);
+const soldOf=p=>S.txns.filter(t=>t.prod===p).reduce((a,t)=>a+t.qty,0);
+function toast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+type;setTimeout(()=>el.className='toast',2200);}
+function txnFilter(){const fd=document.getElementById('fl-date')?.value,fp=document.getElementById('fl-prod')?.value,fy=document.getElementById('fl-pay')?.value;return S.txns.filter(t=>(!fd||t.date===fd)&&(!fp||t.prod===fp)&&(!fy||t.pay===fy));}
+const PAGES=[{id:'dashboard',label:'Dashboard'},{id:'transactions',label:'Transactions'},{id:'stock',label:'Stock'},{id:'debts',label:'Debts'},{id:'summary',label:'Summary'}];
+function buildNav(containerId){const el=document.getElementById(containerId);el.innerHTML='<div class="nav-section">Menu</div>'+PAGES.map(p=>`<div class="nav-item" id="ni-${containerId}-${p.id}" onclick="goTo('${p.id}')"><div class="ni-dot"></div><span>${p.label}</span></div>`).join('');}
+buildNav('sidebar-nav');buildNav('drawer-nav');
+function goTo(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+id).classList.add('active');document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.querySelectorAll(`[id$="-${id}"]`).forEach(n=>{if(n.classList.contains('nav-item'))n.classList.add('active');});closeDrawer();renderAll();}
+function toggleDrawer(){document.getElementById('drawer').classList.toggle('open');document.getElementById('drawer-kpi').innerHTML=document.getElementById('sidebar-kpi').innerHTML;document.getElementById('drawer-nav').innerHTML=document.getElementById('sidebar-nav').innerHTML;PAGES.forEach(p=>{const el=document.getElementById(`ni-drawer-nav-${p.id}`);if(el)el.onclick=()=>goTo(p.id);});}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');}
+function closeDrawerOutside(e){if(e.target===document.getElementById('drawer'))closeDrawer();}
+function addTxn(){const prod=document.getElementById('f-prod').value,qty=Math.max(1,parseInt(document.getElementById('f-qty').value)||1),pay=document.getElementById('f-pay').value,cust=(document.getElementById('f-cust').value.trim()||'Walk-in'),isDebt=document.getElementById('f-debt').value,by=(document.getElementById('f-by').value.trim()||'—'),price=PRICES[prod],total=price*qty,id=nextId();S.txns.unshift({id,date:today(),time:nowt(),prod,qty,price,total,pay,cust,isDebt,by});if(isDebt==='Yes')S.debts.unshift({id,date:today(),cust,prod,owed:total,paid:0,status:'pending'});persist();renderAll();toast(`${id} — ${N(total)}`);document.getElementById('f-qty').value=1;document.getElementById('f-cust').value='';document.getElementById('f-debt').value='No';}
+function clearTxnForm(){['f-qty','f-cust','f-by'].forEach(id=>document.getElementById(id).value='');document.getElementById('f-qty').value=1;}
+function delTxn(i){if(!confirm('Delete transaction?'))return;S.txns.splice(i,1);persist();renderAll();toast('Deleted','err');}
+function addDebt(){const name=document.getElementById('d-name').value.trim(),amt=parseFloat(document.getElementById('d-amt').value);if(!name||!amt){toast('Fill name and amount','err');return;}const id=document.getElementById('d-id').value.trim()||nextId(),prod=document.getElementById('d-prod').value;S.debts.unshift({id,date:today(),cust:name,prod,owed:amt,paid:0,status:'pending'});persist();renderAll();toast(`Debt added — ${name}`);document.getElementById('d-name').value='';document.getElementById('d-amt').value='';document.getElementById('d-id').value='';}
+function markPaid(i){const d=S.debts[i],bal=d.owed-d.paid,p=parseFloat(prompt(`Payment for ${d.cust}\nBalance: ${N(bal)}`));if(!p||isNaN(p)||p<=0)return;d.paid=Math.min(d.paid+p,d.owed);d.status=d.paid>=d.owed?'cleared':'pending';persist();renderAll();toast(`Payment: ${N(p)}`);}
+function buildStockInputs(){document.getElementById('stock-inputs').innerHTML=PRODS.map(p=>`<div class="f-group"><label class="f-label">${p}</label><input type="number" id="si-${p.replace(/ /g,'_')}" value="${S.stock[p]||0}" min="0"/></div>`).join('');}
+function saveStock(){PRODS.forEach(p=>{const el=document.getElementById('si-'+p.replace(/ /g,'_'));if(el)S.stock[p]=parseInt(el.value)||0;});persist();renderAll();toast('Stock saved');}
+function renderSidebar(){const all=S.txns,todayRev=all.filter(t=>t.date===today()).reduce((a,t)=>a+t.total,0),totalDebt=S.debts.filter(d=>d.status==='pending').reduce((a,d)=>a+(d.owed-d.paid),0);const html=`<div class="kpi-row"><span class="kpi-lbl">Today Revenue</span><span class="kpi-val">${N(todayRev)}</span></div><div class="kpi-row"><span class="kpi-lbl">All Time</span><span class="kpi-val green">${N(all.reduce((a,t)=>a+t.total,0))}</span></div><div class="kpi-row"><span class="kpi-lbl">Outstanding</span><span class="kpi-val red">${N(totalDebt)}</span></div><div class="kpi-row"><span class="kpi-lbl">Transactions</span><span class="kpi-val">${all.length}</span></div>`;document.getElementById('sidebar-kpi').innerHTML=html;}
+function renderDash(){document.getElementById('dash-date').textContent=new Date().toLocaleDateString('en-NG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});const todayTxns=S.txns.filter(t=>t.date===today()),cash=todayTxns.filter(t=>t.pay==='Cash').reduce((a,t)=>a+t.total,0),trans=todayTxns.filter(t=>t.pay==='Transfer').reduce((a,t)=>a+t.total,0),pending=S.debts.filter(d=>d.status==='pending');document.getElementById('dash-stats').innerHTML=`<div class="stat-cell"><div class="stat-label">Today Revenue</div><div class="stat-value acc">${N(cash+trans)}</div></div><div class="stat-cell"><div class="stat-label">Cash</div><div class="stat-value grn">${N(cash)}</div></div><div class="stat-cell"><div class="stat-label">Transfer</div><div class="stat-value blu">${N(trans)}</div></div><div class="stat-cell"><div class="stat-label">Pending Debts</div><div class="stat-value amb">${N(pending.reduce((a,d)=>a+(d.owed-d.paid),0))}</div></div>`;document.getElementById('dash-ledgers').innerHTML=PRODS.map(p=>buildLedger(p,todayTxns)).join('');}
+function buildLedger(prod,txns){const pt=txns.filter(t=>t.prod===prod),units=pt.reduce((a,t)=>a+t.qty,0),cash=pt.filter(t=>t.pay==='Cash').reduce((a,t)=>a+t.total,0),trans=pt.filter(t=>t.pay==='Transfer').reduce((a,t)=>a+t.total,0),total=cash+trans;return `<div class="prod-ledger"><div class="pl-head"><div class="pl-name">${prod}</div><div class="pl-total">${N(total)}</div></div><div class="pl-body"><div class="pl-cell"><div class="pl-cell-lbl">Units Sold</div><div class="pl-cell-val">${units}</div></div><div class="pl-cell"><div class="pl-cell-lbl">Cash</div><div class="pl-cell-val" style="color:var(--green)">${N(cash)}</div></div><div class="pl-cell"><div class="pl-cell-lbl">Transfer</div><div class="pl-cell-val" style="color:var(--blue)">${N(trans)}</div></div><div class="pl-cell"><div class="pl-cell-lbl">Total</div><div class="pl-cell-val" style="color:var(--acc)">${N(total)}</div></div></div></div>`;}
+function renderTxnTable(){const rows=txnFilter(),tb=document.getElementById('txn-body');if(!rows.length){tb.innerHTML=`<tr><td colspan="12" class="empty-state">No transactions. Add one above.</td></tr>`;return;}tb.innerHTML=rows.map(t=>{const ri=S.txns.indexOf(t);return `<tr><td class="txnid">${t.id}</td><td>${t.date}</td><td>${t.time}</td><td class="sans">${t.prod}</td><td>${t.qty}</td><td>${N(t.price)}</td><td class="mono-green">${N(t.total)}</td><td><span class="chip chip-${t.pay.toLowerCase()}">${t.pay}</span></td><td class="sans">${t.cust}</td><td>${t.isDebt==='Yes'?'<span class="chip chip-debt">Debt</span>':'—'}</td><td>${t.by}</td><td><button class="btn btn-red" onclick="delTxn(${ri})">✕</button></td></tr>`;}).join('');}
+function renderStock(){buildStockInputs();const tb=document.getElementById('stock-body');tb.innerHTML=PRODS.map(p=>{const open=S.stock[p]||0,sold=soldOf(p),rem=Math.max(0,open-sold),val=rem*PRICES[p],pct=open>0?rem/open:0,low=rem<=10,col=low?'var(--red)':pct<.4?'var(--amber)':'var(--green)';return `<tr><td class="sans" style="font-weight:600">${p}</td><td>${N(PRICES[p])}</td><td>${open}</td><td>${sold}</td><td><span style="font-weight:600">${rem}</span><div class="sbar"><div class="sbar-fill" style="width:${Math.round(pct*100)}%;background:${col}"></div></div></td><td class="mono-green">${N(val)}</td><td><span class="chip ${low?'chip-low':'chip-ok'}">${low?'LOW':'OK'}</span></td></tr>`;}).join('');}
+function renderDebts(){const pd=S.debts.filter(d=>d.status==='pending'),cl=S.debts.filter(d=>d.status==='cleared'),owed=pd.reduce((a,d)=>a+(d.owed-d.paid),0);document.getElementById('debt-stats').innerHTML=`<div class="stat-cell"><div class="stat-label">Pending</div><div class="stat-value red">${pd.length}</div></div><div class="stat-cell"><div class="stat-label">Outstanding</div><div class="stat-value amb">${N(owed)}</div></div><div class="stat-cell"><div class="stat-label">Cleared</div><div class="stat-value grn">${cl.length}</div></div>`;const tb=document.getElementById('debt-body');if(!S.debts.length){tb.innerHTML=`<tr><td colspan="9" class="empty-state">No debts recorded.</td></tr>`;return;}tb.innerHTML=S.debts.map((d,i)=>{const bal=d.owed-d.paid;return `<tr><td class="txnid">${d.id}</td><td>${d.date}</td><td class="sans">${d.cust}</td><td class="sans">${d.prod}</td><td>${N(d.owed)}</td><td class="mono-green">${N(d.paid)}</td><td style="color:${bal>0?'var(--red)':'var(--green)'};font-weight:600">${N(bal)}</td><td><span class="chip chip-${d.status}">${d.status==='cleared'?'Cleared':'Pending'}</span></td><td>${d.status==='pending'?`<button class="btn btn-grn" onclick="markPaid(${i})">Pay</button>`:'—'}</td></tr>`;}).join('');}
+let curPeriod='day';
+function setPeriod(p,el){curPeriod=p;document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderSummary();}
+function renderSummary(){const now=new Date(),td=today(),wk=new Date(now);wk.setDate(now.getDate()-now.getDay()+1);const wkS=wk.toISOString().slice(0,10),mo=td.slice(0,7);let txns=S.txns;if(curPeriod==='day')txns=txns.filter(t=>t.date===td);else if(curPeriod==='week')txns=txns.filter(t=>t.date>=wkS);else if(curPeriod==='month')txns=txns.filter(t=>t.date.startsWith(mo));const cash=txns.filter(t=>t.pay==='Cash').reduce((a,t)=>a+t.total,0),trans=txns.filter(t=>t.pay==='Transfer').reduce((a,t)=>a+t.total,0);document.getElementById('sum-stats').innerHTML=`<div class="stat-cell"><div class="stat-label">Revenue</div><div class="stat-value acc">${N(cash+trans)}</div></div><div class="stat-cell"><div class="stat-label">Cash</div><div class="stat-value grn">${N(cash)}</div></div><div class="stat-cell"><div class="stat-label">Transfer</div><div class="stat-value blu">${N(trans)}</div></div>`;document.getElementById('sum-ledgers').innerHTML=PRODS.map(p=>buildLedger(p,txns)).join('');}
+function renderAll(){renderSidebar();renderDash();renderTxnTable();renderStock();renderDebts();renderSummary();}
+document.getElementById('fl-date').value=today();
+goTo('dashboard');
+</script>
+</body>
+</html>
